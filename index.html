@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>CONNECTIONARY CIRCLE - SPINE Puzzle</title>
+<style>
+  :root{
+    --size: 720px; 
+    --cx: 360px; 
+    --cy: 360px;
+    /* Theme colors */
+    --c1: #5B8DEE; /* Book Parts - blue */
+    --c2: #FF6B6B; /* Body Parts - red */
+    --c3: #4ECDC4; /* Geography - teal */
+    --dark: #2D3436;
+    --medium: #636E72;
+    --light: #F5F6FA;
+    --white: #FFFFFF;
+    --success: #00B894;
+    --warning: #FDCB6E;
+    --shadow: 0 2px 10px rgba(0,0,0,0.08);
+    --shadow-lg: 0 10px 30px rgba(0,0,0,0.12);
+  }
+  
+  * {box-sizing: border-box;}
+  
+  body{
+    margin:0;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height:100vh;
+    color:var(--dark);
+    font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  
+  header{
+    background: var(--white);
+    padding:18px 24px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:16px;
+    box-shadow: var(--shadow);
+  }
+  
+  h1{
+    margin:0;
+    font-size:22px;
+    font-weight:700;
+    color:var(--dark);
+  }
+  
+  .sub{
+    color:var(--medium);
+    font-size:14px;
+    margin-top:4px;
+  }
+  
+  .header-buttons{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+  }
+  
+  .wrap{
+    display:grid;
+    grid-template-columns:minmax(320px,var(--size)) minmax(300px, 400px);
+    gap:24px;
+    padding:24px;
+    max-width:1200px;
+    margin:0 auto;
+    align-items: center;
+  }
+  
+  .board{
+    position:relative;
+    width:var(--size);
+    height:var(--size);
+    background: var(--white);
+    border-radius:20px;
+    box-shadow: var(--shadow-lg);
+    overflow:hidden;
+    display:grid;
+    place-items:center;
+  }
+  
+  svg{
+    width:100%;
+    height:100%;
+    pointer-events:none;
+  }
+  
+  .slice{
+    stroke:#fff;
+    stroke-width:2;
+    fill-opacity:0.35;
+  }
+  
+  .s1{fill:var(--c1)}
+  .s2{fill:var(--c2)}
+  .s3{fill:var(--c3)}
+  
+  .theme{
+    font:600 14px sans-serif;
+    fill:var(--dark);
+    text-anchor:middle;
+    dominant-baseline:middle;
+    pointer-events:none;
+    text-transform:uppercase;
+    letter-spacing:1px;
+    opacity:1.0;
+  }
+  
+  .hub{
+    fill:var(--white);
+    stroke:var(--dark);
+    stroke-width:2.5;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.1));
+  }
+  
+  .center{
+    font:700 24px sans-serif;
+    text-anchor:middle;
+    dominant-baseline:middle;
+    fill:var(--dark);
+    letter-spacing:1.5px;
+  }
+  
+  .drop{
+    position:absolute;
+    transform:translate(-50%,-50%);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:600;
+    font-size:20px;
+    color:rgba(0,0,0,0.1);
+    user-select:none;
+    z-index:10;
+    transition: all 0.2s ease;
+  }
+  
+  .drop:has(.token){
+    font-size:0;
+  }
+  
+  .drop.core{
+    width:110px;
+    height:110px;
+    border-radius:50%;
+    background:rgba(255,255,255,0.95);
+    border:2.5px dashed;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+  }
+  
+  #core-0, #core-1, #core-2{
+    border-color: var(--c1);
+    background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(91,141,238,0.08));
+  }
+  
+  #core-1{
+    border-color: var(--c2);
+  }
+  
+  #core-2{
+    border-color: var(--c3);
+  }
+  
+  .drop.bridge{
+    width:130px;
+    height:65px;
+    border-radius:32px;
+    background:rgba(255,255,255,0.95);
+    border:2.5px dashed #999;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
+  }
+  
+  .drop.highlight{
+    box-shadow: 0 0 0 3px rgba(102,126,234,0.4);
+    transform: translate(-50%,-50%) scale(1.05);
+  }
+  
+  .side-panel{
+    background:var(--white);
+    border-radius:16px;
+    box-shadow: var(--shadow-lg);
+    padding:20px;
+    max-height: calc(100vh - 120px);
+    overflow-y: auto;
+  }
+  
+  .side-panel::-webkit-scrollbar {
+    width: 8px;
+  }
+  
+  .side-panel::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+  }
+  
+  .side-panel::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 10px;
+  }
+  
+  .tokens{
+    display:none;
+  }
+  
+  .token{
+    padding:10px 16px;
+    border-radius:20px;
+    background: linear-gradient(135deg, #fff, #f8f9fa);
+    border:2px solid #ddd;
+    cursor:grab;
+    font-weight:700;
+    font-size:13px;
+    letter-spacing:0.8px;
+    text-transform:uppercase;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+    transition: all 0.2s ease;
+    position:relative;
+    color: #2D3436;
+  }
+  
+  .drop .token{
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%, -50%);
+    margin:0 !important;
+  }
+  
+  .token:hover{
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.12);
+    border-color:#bbb;
+  }
+  
+  .drop .token:hover{
+    transform:translate(-50%, -50%);
+  }
+  
+  .token:active{
+    cursor:grabbing;
+    transform: scale(0.95);
+  }
+  
+  .drop .token:active{
+    transform:translate(-50%, -50%) scale(0.95);
+  }
+  
+  .token.ghost{
+    opacity:0.3;
+  }
+  
+  .token.correct{
+    background: linear-gradient(135deg, var(--success), #00CBA9);
+    color: white;
+    border-color: var(--success);
+  }
+  
+  button{
+    padding:10px 18px;
+    border-radius:10px;
+    border:none;
+    cursor:pointer;
+    font-weight:600;
+    font-size:14px;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  }
+  
+  button:hover{
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+  }
+  
+  button.default{background:white;color:var(--dark)}
+  button.primary{background:#667eea;color:white}
+  button.success{background:var(--success);color:white}
+  button.warning{background:var(--warning);color:white}
+  
+  .msg{
+    margin-top:16px;
+    padding:14px;
+    border-radius:10px;
+    font-size:14px;
+    text-align:center;
+    font-weight:500;
+    line-height:1.5;
+  }
+  
+  .msg.ok{
+    background:#d4f4dd;
+    color:#27ae60;
+    border:1px solid #a3d9b1;
+  }
+  
+  .msg.err{
+    background:#fce4e4;
+    color:#e74c3c;
+    border:1px solid #f5c2c2;
+  }
+  
+  .msg:empty{display:none}
+  
+  .explain{
+    margin-top:20px;
+    background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+    border-radius:12px;
+    padding:20px;
+    display:none;
+    border:2px solid #667eea;
+    box-shadow: 0 4px 12px rgba(102,126,234,0.2);
+    animation: slideIn 0.3s ease;
+  }
+  
+  @keyframes slideIn {
+    from {opacity: 0;transform: translateY(20px);}
+    to {opacity: 1;transform: translateY(0);}
+  }
+  
+  .explain h3{
+    margin:0 0 14px;
+    font-size:16px;
+    color:var(--dark);
+  }
+  
+  .explain h3::before{content:'💡 ';}
+  
+  .explain dl{margin:0}
+  .explain dt{font-weight:700;margin-top:8px}
+  .explain dd{margin:4px 0 0 0;color:#444}
+  
+  .instructions{
+    margin-bottom:20px;
+    background: linear-gradient(135deg, #e8f4f8, #f0f8ff);
+    border-radius:12px;
+    padding:20px;
+    border:2px solid #667eea;
+    box-shadow: 0 4px 12px rgba(102,126,234,0.15);
+  }
+  
+  .instructions h3{
+    margin:0 0 16px;
+    font-size:16px;
+    color:var(--dark);
+    text-align:center;
+  }
+  
+  .instructions h3::before{content:'❓ ';}
+  
+  .instructions h4{
+    margin:14px 0 6px;
+    font-size:13px;
+    color:#667eea;
+    font-weight:700;
+  }
+  
+  .instructions p{
+    margin:0 0 4px;
+    font-size:13px;
+    line-height:1.6;
+    color:#444;
+  }
+  
+  .instructions ul{
+    margin:6px 0 0;
+    padding-left:20px;
+    font-size:13px;
+    line-height:1.7;
+    color:#444;
+  }
+  
+  .instructions li{
+    margin-bottom:4px;
+  }
+  
+  .instructions.hidden{
+    display:none;
+  }
+  
+  @media (max-width:1024px){
+    .wrap{grid-template-columns:1fr}
+    .board{margin:0 auto}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>CONNECTIONARY CIRCLE</h1>
+    <div class="sub" id="subtitle">Connect three themes through clever wordplay</div>
+  </div>
+  <div class="header-buttons">
+    <button class="default" id="btn-prev">← Previous</button>
+    <button class="default" id="btn-next">Next →</button>
+    <button class="default" id="btn-random">🔀 Shuffle</button>
+    <button class="success" id="btn-check">✓ Check</button>
+    <button class="warning" id="btn-solve">💡 Solve</button>
+    <button class="primary" id="btn-how">? How To Play</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="board" id="board">
+    <svg viewBox="0 0 720 720">
+      <g id="slices"></g>
+      <g id="labels"></g>
+      <circle class="hub" cx="360" cy="360" r="110"/>
+      <text class="center" x="360" y="360">SPINE</text>
+    </svg>
+  </div>
+
+  <div>
+    <div class="side-panel">
+      <div class="instructions" id="instructions">
+        <h3>How to Play Connectionary Circle</h3>
+        
+        <h4>🎯 THE GOAL</h4>
+        <p>Arrange 7 words in a circular pattern to connect three themes.</p>
+        
+        <h4>🔄 THE HUB (Center)</h4>
+        <p>The hub word connects to ALL three themes.</p>
+        
+        <h4>⭕ CORE SLOTS (Circles)</h4>
+        <p>Each core word belongs to ONE theme only.</p>
+        
+        <h4>🔗 BRIDGE SLOTS (Ovals)</h4>
+        <p>Each bridge word connects TWO adjacent themes.</p>
+        
+        <h4>🎮 CONTROLS</h4>
+        <ul>
+          <li>Drag and drop words to any slot</li>
+          <li>Drag between slots to swap words</li>
+          <li>Click "Shuffle" to randomize</li>
+          <li>Click "Check" to validate</li>
+          <li>Click "Solve" to see the solution</li>
+        </ul>
+        
+        <h4>✨ WIN CONDITION</h4>
+        <p>The puzzle solves automatically when all words are correctly placed!</p>
+      </div>
+      
+      <div class="tokens" id="bank">
+      </div>
+      <div class="msg" id="msg"></div>
+      <div class="explain" id="explain">
+        <h3>Word Connections</h3>
+        <dl>
+        </dl>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const W=720,H=720,CX=360,CY=360,R_OUT=300,R_CORE=240,R_BRIDGE=190;
+  
+  // All puzzle data
+  const puzzles = [
+    {
+      name: "SPINE",
+      hub: "SPINE",
+      themes: [
+        {name:"Book Parts", color:"#5B8DEE"},
+        {name:"Body Parts", color:"#FF6B6B"},
+        {name:"Geography", color:"#4ECDC4"}
+      ],
+      cores: [
+        {word:"CHAPTER", emoji:"📖"},
+        {word:"RIB", emoji:"🦴"},
+        {word:"RIDGE", emoji:"🏔️"}
+      ],
+      bridges: ["APPENDIX", "SHOULDER", "MARGIN"],
+      explanations: {
+        hub: "Book's binding edge • Vertebral column • Mountain ridge",
+        cores: [
+          "Main division of a book",
+          "Curved bones protecting the chest",
+          "Long narrow hilltop or mountain range"
+        ],
+        bridges: [
+          "Supplementary book section • Small intestinal organ",
+          "Upper arm joint • Edge of a road or mountain",
+          "River's edge or border • White space around page text"
+        ]
+      }
+    },
+    {
+      name: "BANK",
+      hub: "BANK",
+      themes: [
+        {name:"Finance", color:"#00AA00"},
+        {name:"River", color:"#0088FF"},
+        {name:"Storage", color:"#FFB000"}
+      ],
+      cores: [
+        {word:"INTEREST", emoji:"💰"},
+        {word:"STREAM", emoji:"🌊"},
+        {word:"VAULT", emoji:"🗄️"}
+      ],
+      bridges: ["DEPOSIT", "POOL", "RESERVE"],
+      explanations: {
+        hub: "Financial institution • River's edge • Storage repository",
+        cores: [
+          "Money earned on deposits or charged on loans",
+          "Flowing water course",
+          "Secure storage room or container"
+        ],
+        bridges: [
+          "Money placed in account • Sediment left by water",
+          "Body of water • Collective resource storage",
+          "Stored supplies • Financial funds set aside"
+        ]
+      }
+    },
+    {
+      name: "RING",
+      hub: "RING",
+      themes: [
+        {name:"Boxing", color:"#DD2222"},
+        {name:"Communication", color:"#2288FF"},
+        {name:"Encircling", color:"#9944FF"}
+      ],
+      cores: [
+        {word:"KO", emoji:"🥊"},
+        {word:"CALL", emoji:"📞"},
+        {word:"WATCH", emoji:"⌚"}
+      ],
+      bridges: ["TELEGRAPH", "WIRE", "BELT"],
+      explanations: {
+        hub: "Boxing ring • Phone ring • Circular band",
+        cores: [
+          "Knockout - decisive end to a boxing match",
+          "Phone call, message transmission",
+          "Wristwatch that encircles the wrist"
+        ],
+        bridges: [
+          "To telegraph a punch (signal intent) • Telegraph messaging system",
+          "Telegraph wire, telephone wire • Wire wraps and binds around objects",
+          "Belt encircles the waist • Boxing championship belt"
+        ]
+      }
+    },
+    {
+      name: "SPRING",
+      hub: "SPRING",
+      themes: [
+        {name:"Season", color:"#FF69B4"},
+        {name:"Water", color:"#00BFFF"},
+        {name:"Energy/Motion", color:"#FF8C00"}
+      ],
+      cores: [
+        {word:"BLOOM", emoji:"🌸"},
+        {word:"WELL", emoji:"💧"},
+        {word:"COIL", emoji:"⚡"}
+      ],
+      bridges: ["THAW", "FLOW", "BURST"],
+      explanations: {
+        hub: "Season of renewal • Water source • Mechanical coil that stores energy",
+        cores: [
+          "Flowers opening in springtime",
+          "Deep water source from underground",
+          "Spiral spring that stores mechanical energy"
+        ],
+        bridges: [
+          "Ice melting in spring • Water becoming liquid",
+          "Water movement • Energy transfer/current",
+          "Spring forward with energy • Buds burst open in spring"
+        ]
+      }
+    },
+    {
+      name: "FAIR",
+      hub: "FAIR",
+      themes: [
+        {name:"Events", color:"#FF6B35"},
+        {name:"Justice", color:"#4A90E2"},
+        {name:"Appearance", color:"#E94B9E"}
+      ],
+      cores: [
+        {word:"ENTRY", emoji:"🎪"},
+        {word:"TRIAL", emoji:"⚖️"},
+        {word:"COMPLEXION", emoji:"✨"}
+      ],
+      bridges: ["JUDGE", "CLEAR", "SHOW"],
+      explanations: {
+        hub: "County fair, state fair • Fair trial, fair play • Fair complexion, fair-haired",
+        cores: [
+          "Fair entry, something entered in competition",
+          "Fair trial in court of law",
+          "Fair complexion, light skin tone"
+        ],
+        bridges: [
+          "Judge fair entries, competitions • Judge presides over trial in court",
+          "Clear verdict, cleared of charges • Clear complexion",
+          "Fair show, exhibition • Showing one's appearance"
+        ]
+      }
+    },
+    {
+      name: "PRIZE",
+      hub: "PRIZE",
+      themes: [
+        {name:"Competition", color:"#FFD700"},
+        {name:"Wealth", color:"#9B59B6"},
+        {name:"Quality", color:"#E74C3C"}
+      ],
+      cores: [
+        {word:"TROPHY", emoji:"🏆"},
+        {word:"TREASURE", emoji:"💎"},
+        {word:"CHOICE", emoji:"⭐"}
+      ],
+      bridges: ["CAPTURE", "GEM", "BEST"],
+      explanations: {
+        hub: "Competition prize, trophy won • Prize treasure, valued wealth • Prize quality, premium grade",
+        cores: [
+          "Award or trophy won in competition",
+          "Treasure chest, riches, valuable wealth",
+          "Choice cut, select quality, premium grade"
+        ],
+        bridges: [
+          "Capture the prize in competition • Capture treasure, seize riches",
+          "Precious gem, valuable stone • Gem of quality, 'a real gem'",
+          "Best quality, top-grade excellence • Best in competition, winner"
+        ]
+      }
+    }
+  ];
+  
+  let currentPuzzleIndex = 0;
+  let hasWon = false;
+  
+  const bank=document.getElementById('bank');
+  const msg=document.getElementById('msg');
+  const gSlices=document.getElementById('slices');
+  const gLabels=document.getElementById('labels');
+  const centerText=document.querySelector('.center');
+  const subtitle=document.getElementById('subtitle');
+  
+  const polar=(r,deg)=>{const a=(Math.PI/180)*deg;return[CX+r*Math.cos(a),CY+r*Math.sin(a)]};
+  const sector=(r,a0,a1)=>{const[x0,y0]=polar(r,a0),[x1,y1]=polar(r,a1);
+    const laf=(Math.abs(a1-a0)%360)>180?1:0;
+    return`M ${CX},${CY} L ${x0.toFixed(1)},${y0.toFixed(1)} A ${r},${r} 0 ${laf} 1 ${x1.toFixed(1)},${y1.toFixed(1)} Z`};
+  
+  const place=(id,r,deg)=>{
+    const el=document.getElementById(id);
+    if(el){
+      const[x,y]=polar(r,deg);
+      el.style.left=x+"px";
+      el.style.top=y+"px";
+    }
+  };
+  
+  function switchPuzzle(index){
+    currentPuzzleIndex = index;
+    const puzzle = puzzles[index];
+    hasWon = false;
+    
+    // Update subtitle
+    subtitle.textContent = `${puzzle.name} (${index+1}/6)`;
+    
+    // Update hub word
+    centerText.textContent = puzzle.hub;
+    
+    // Update CSS colors
+    document.documentElement.style.setProperty('--c1', puzzle.themes[0].color);
+    document.documentElement.style.setProperty('--c2', puzzle.themes[1].color);
+    document.documentElement.style.setProperty('--c3', puzzle.themes[2].color);
+    
+    // Rebuild slices with new theme names
+    gSlices.innerHTML = '';
+    gLabels.innerHTML = '';
+    const sliceAngles = [
+      {start:90,end:210},
+      {start:210,end:330},
+      {start:330,end:450}
+    ];
+    ["s1","s2","s3"].forEach((cls,i)=>{
+      const s=sliceAngles[i];
+      const p=document.createElementNS("http://www.w3.org/2000/svg","path");
+      p.setAttribute("d",sector(R_OUT,s.start,s.end));
+      p.setAttribute("class",`slice ${cls}`);
+      gSlices.appendChild(p);
+      const mid=(s.start+s.end)/2,[lx,ly]=polar(180,mid);
+      const t=document.createElementNS("http://www.w3.org/2000/svg","text");
+      t.setAttribute("x",lx.toFixed(1));
+      t.setAttribute("y",ly.toFixed(1));
+      t.setAttribute("class","theme");
+      t.textContent=puzzle.themes[i].name;
+      gLabels.appendChild(t);
+    });
+    
+    // Update drop zones
+    const coreSlots = ['core-0','core-1','core-2'];
+    const bridgeSlots = ['bridge-0','bridge-1','bridge-2'];
+    
+    coreSlots.forEach((id,i)=>{
+      let el = document.getElementById(id);
+      if(!el){
+        el = document.createElement('div');
+        el.id = id;
+        el.className = 'drop core';
+        document.getElementById('board').appendChild(el);
+      }
+      el.dataset.accept = puzzle.cores[i].word;
+      el.innerHTML = puzzle.cores[i].emoji;
+    });
+    
+    bridgeSlots.forEach((id,i)=>{
+      let el = document.getElementById(id);
+      if(!el){
+        el = document.createElement('div');
+        el.id = id;
+        el.className = 'drop bridge';
+        document.getElementById('board').appendChild(el);
+      }
+      el.dataset.accept = puzzle.bridges[i];
+      el.innerHTML = '🔗';
+    });
+    
+    // Position slots
+    place('core-0',R_CORE,150);
+    place('core-1',R_CORE,270);
+    place('core-2',R_CORE,30);
+    place('bridge-0',R_BRIDGE,210);
+    place('bridge-1',R_BRIDGE,330);
+    place('bridge-2',R_BRIDGE,90);
+    
+    // Rebuild tokens
+    bank.innerHTML = '';
+    puzzle.cores.forEach((core,i)=>{
+      const tok = document.createElement('div');
+      tok.className = 'token';
+      tok.draggable = true;
+      tok.dataset.word = core.word;
+      tok.id = `tok-${i}`;
+      tok.textContent = core.word;
+      bank.appendChild(tok);
+    });
+    puzzle.bridges.forEach((bridge,i)=>{
+      const tok = document.createElement('div');
+      tok.className = 'token';
+      tok.draggable = true;
+      tok.dataset.word = bridge;
+      tok.id = `tok-${i+3}`;
+      tok.textContent = bridge;
+      bank.appendChild(tok);
+    });
+    
+    // Update explanations
+    const explainDl = document.querySelector('#explain dl');
+    explainDl.innerHTML = `
+      <dt>${puzzle.hub} (Hub)</dt>
+      <dd>${puzzle.explanations.hub}</dd>
+      
+      <dt>${puzzle.cores[0].word} (${puzzle.themes[0].name})</dt>
+      <dd>${puzzle.explanations.cores[0]}</dd>
+      
+      <dt>${puzzle.cores[1].word} (${puzzle.themes[1].name})</dt>
+      <dd>${puzzle.explanations.cores[1]}</dd>
+      
+      <dt>${puzzle.cores[2].word} (${puzzle.themes[2].name})</dt>
+      <dd>${puzzle.explanations.cores[2]}</dd>
+      
+      <dt>${puzzle.bridges[0]} (${puzzle.themes[0].name} ↔ ${puzzle.themes[1].name})</dt>
+      <dd>${puzzle.explanations.bridges[0]}</dd>
+      
+      <dt>${puzzle.bridges[1]} (${puzzle.themes[1].name} ↔ ${puzzle.themes[2].name})</dt>
+      <dd>${puzzle.explanations.bridges[1]}</dd>
+      
+      <dt>${puzzle.bridges[2]} (${puzzle.themes[2].name} ↔ ${puzzle.themes[0].name})</dt>
+      <dd>${puzzle.explanations.bridges[2]}</dd>
+    `;
+    
+    // Reset UI
+    msg.textContent='';
+    msg.className='msg';
+    hideExplanations();
+    
+    // Reinitialize drag and drop
+    setupDragAndDrop();
+    
+    // Shuffle
+    dealAllRandom();
+  }
+  
+  function setupDragAndDrop(){
+    const tokens=document.querySelectorAll('.token');
+    const drops=document.querySelectorAll('.drop');
+    
+    tokens.forEach(tok=>{
+      tok.ondragstart=(ev)=>{
+        ev.dataTransfer.setData('text/plain',tok.dataset.word);
+        ev.dataTransfer.setData('application/x-id',tok.id);
+        const src=tok.parentElement.classList.contains('drop')?tok.parentElement.id:'bank';
+        ev.dataTransfer.setData('application/x-src',src);
+        tok.classList.add('ghost');
+      };
+      tok.ondragend=()=>tok.classList.remove('ghost');
+    });
+    
+    drops.forEach(zone=>{
+      zone.ondragover=(ev)=>{ev.preventDefault();zone.classList.add('highlight')};
+      zone.ondragleave=()=>zone.classList.remove('highlight');
+      zone.ondrop=(ev)=>{
+        ev.preventDefault();
+        zone.classList.remove('highlight');
+        const id=ev.dataTransfer.getData('application/x-id');
+        const src=ev.dataTransfer.getData('application/x-src')||'bank';
+        if(!id)return;
+        const tok=document.getElementById(id);
+        if(!tok)return;
+        const srcEl=(src==='bank')?bank:document.getElementById(src);
+        const existing=zone.querySelector('.token');
+        if(existing){
+          srcEl.appendChild(existing);
+          existing.style.position='';
+          existing.style.top='';
+          existing.style.left='';
+          existing.style.transform='';
+          existing.style.margin='';
+          existing.classList.remove('correct');
+        }
+        zone.appendChild(tok);
+        tok.style.position='absolute';
+        tok.style.top='50%';
+        tok.style.left='50%';
+        tok.style.transform='translate(-50%, -50%)';
+        tok.style.margin='0';
+        tok.classList.remove('correct');
+        msg.textContent='';
+        msg.className='msg';
+        hideExplanations();
+        setTimeout(checkAutoVictory,100);
+      };
+    });
+  }
+  
+  function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+  
+  function dealAllRandom(){
+    hasWon=false;
+    msg.textContent='';
+    msg.className='msg';
+    const tokens=Array.from(document.querySelectorAll('.token'));
+    tokens.forEach(t=>{
+      t.classList.remove('correct');
+      if(t.parentElement!==bank){
+        bank.appendChild(t);
+        t.style.position='';
+        t.style.top='';
+        t.style.left='';
+        t.style.transform='';
+        t.style.margin='';
+      }
+    });
+    const toks=shuffle(tokens.slice());
+    const zones=['core-0','core-1','core-2','bridge-0','bridge-1','bridge-2'].map(id=>document.getElementById(id));
+    zones.forEach((zone,i)=>{
+      zone.appendChild(toks[i]);
+      toks[i].style.position='absolute';
+      toks[i].style.top='50%';
+      toks[i].style.left='50%';
+      toks[i].style.transform='translate(-50%, -50%)';
+      toks[i].style.margin='0';
+    });
+    hideExplanations();
+  }
+  
+  function isCorrect(){
+    const zones=['core-0','core-1','core-2','bridge-0','bridge-1','bridge-2'].map(id=>document.getElementById(id));
+    return zones.every(z=>{
+      const expect=z.dataset.accept;
+      const t=z.querySelector('.token');
+      return t&&t.dataset.word===expect;
+    });
+  }
+  
+  function checkAutoVictory(){
+    if(isCorrect()&&!hasWon){
+      msg.textContent='✨ Perfect! All connections are correct!';
+      msg.className='msg ok';
+      showExplanations();
+      hasWon=true;
+      document.querySelectorAll('.token').forEach(t=>t.classList.add('correct'));
+    }
+  }
+  
+  function check(){
+    if(isCorrect()){
+      msg.textContent='✨ Perfect! All connections are correct!';
+      msg.className='msg ok';
+      showExplanations();
+      if(!hasWon){
+        hasWon=true;
+        document.querySelectorAll('.token').forEach(t=>t.classList.add('correct'));
+      }
+    }else{
+      msg.textContent='Not quite right. Keep trying!';
+      msg.className='msg err';
+      hideExplanations();
+    }
+  }
+  
+  function solve(){
+    hasWon=false;
+    const zones=['core-0','core-1','core-2','bridge-0','bridge-1','bridge-2'].map(id=>document.getElementById(id));
+    zones.forEach(z=>{
+      const expect=z.dataset.accept;
+      const tok=document.querySelector(`.token[data-word="${expect}"]`);
+      if(tok){
+        const existing=z.querySelector('.token');
+        if(existing&&existing!==tok){
+          bank.appendChild(existing);
+          existing.classList.remove('correct');
+          existing.style.position='';
+          existing.style.top='';
+          existing.style.left='';
+          existing.style.transform='';
+        }
+        z.appendChild(tok);
+        tok.style.position='absolute';
+        tok.style.top='50%';
+        tok.style.left='50%';
+        tok.style.transform='translate(-50%, -50%)';
+        tok.style.margin='0';
+        tok.classList.add('correct');
+      }
+    });
+    msg.textContent='✨ Solved! Study the connections.';
+    msg.className='msg ok';
+    showExplanations();
+  }
+  
+  function showExplanations(){
+    const panel=document.getElementById('explain');
+    if(panel){
+      panel.style.display='block';
+      setTimeout(()=>{panel.scrollIntoView({behavior:'smooth',block:'nearest'})},100);
+    }
+  }
+  
+  function hideExplanations(){
+    const panel=document.getElementById('explain');
+    if(panel)panel.style.display='none';
+  }
+  
+  // Initialize with first puzzle
+  switchPuzzle(0);
+  
+  // Event listeners
+  document.getElementById('btn-prev').addEventListener('click',()=>{
+    const newIndex = (currentPuzzleIndex - 1 + puzzles.length) % puzzles.length;
+    switchPuzzle(newIndex);
+  });
+  
+  document.getElementById('btn-next').addEventListener('click',()=>{
+    const newIndex = (currentPuzzleIndex + 1) % puzzles.length;
+    switchPuzzle(newIndex);
+  });
+  
+  document.getElementById('btn-random').addEventListener('click',dealAllRandom);
+  document.getElementById('btn-check').addEventListener('click',check);
+  document.getElementById('btn-solve').addEventListener('click',solve);
+})();
+</script>
+</body>
+</html>
